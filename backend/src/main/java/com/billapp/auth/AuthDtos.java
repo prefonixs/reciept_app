@@ -20,7 +20,7 @@ public class AuthDtos {
         private String email;
 
         @NotBlank(message = "PIN is required")
-        @Pattern(regexp = "^\\d{4,6}$", message = "PIN must be 4 to 6 digits")
+        @Pattern(regexp = "^\\d{4}$", message = "PIN must be 4 digits")
         private String pin;
     }
 

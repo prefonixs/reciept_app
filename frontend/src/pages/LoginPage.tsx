@@ -32,8 +32,8 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError(null);
 
-    if (!shopCode.trim() || !contact.trim() || pin.length < 4) {
-      setError('Please enter shop code, phone/email, and your 4–6 digit PIN.');
+    if (!shopCode.trim() || !contact.trim() || pin.length !== 4) {
+      setError('Please enter shop code, phone/email, and your 4-digit PIN.');
       return;
     }
 

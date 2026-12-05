@@ -17,6 +17,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { AppLayout } from '../components/common/AppLayout';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import { useAuth } from '../context/AuthContext';
 
 interface BillSummary {
   id: string;
@@ -30,6 +31,7 @@ interface BillSummary {
 type PdfSize = 'A4' | 'LETTER' | 'THERMAL_80MM' | 'THERMAL_58MM';
 
 export const PastBillsPage: React.FC = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [bills, setBills] = useState<BillSummary[]>([]);
   const [pdfSize, setPdfSize] = useState<PdfSize>('A4');
@@ -79,7 +81,7 @@ export const PastBillsPage: React.FC = () => {
   };
 
   return (
-    <AppLayout title="Past Bills">
+    <AppLayout title={`${user?.shopName || 'Shop'}-bills`}>
       <Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
 

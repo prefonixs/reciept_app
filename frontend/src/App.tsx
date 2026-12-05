@@ -4,7 +4,6 @@ import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
-import { DashboardPage } from './pages/DashboardPage';
 import { NewBillPage } from './pages/NewBillPage';
 import { PastBillsPage } from './pages/PastBillsPage';
 
@@ -32,7 +31,7 @@ export function App() {
               path="/"
               element={
                 <ProtectedRoute>
-                  <DashboardPage />
+                  <PastBillsPage />
                 </ProtectedRoute>
               }
             />

@@ -12,7 +12,7 @@ interface PinPadProps {
 export const PinPad: React.FC<PinPadProps> = ({
   value,
   onChange,
-  maxLength = 6,
+  maxLength = 4,
   disabled = false,
 }) => {
   const handleDigit = (digit: string) => {

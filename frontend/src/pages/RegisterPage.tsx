@@ -40,8 +40,8 @@ export const RegisterPage: React.FC = () => {
       setError('Please provide at least a phone number or an email.');
       return;
     }
-    if (pin.length < 4 || pin.length > 6) {
-      setError('PIN must be 4 to 6 digits.');
+    if (pin.length !== 4) {
+      setError('PIN must be 4 digits.');
       return;
     }
 
@@ -116,7 +116,7 @@ export const RegisterPage: React.FC = () => {
                 fullWidth
               />
               <Typography variant="subtitle2" align="center">
-                Set 4–6 Digit PIN
+                Set 4-Digit PIN
               </Typography>
               <PinPad value={pin} onChange={setPin} disabled={loading} />
               <Button

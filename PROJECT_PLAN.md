@@ -88,6 +88,7 @@ To keep hosting **$0/month** while ensuring data persistence:
 | 2026-12-05 | **Added** | Soft delete & versioned bill edits; optional `customer_name` and `description` fields. |
 | 2026-12-05 | **Added** | Draggable vertical divider for Qty OCR; client-side image compression & orientation fix. |
 | 2026-12-05 | **Altered** | PDF export now supports user-selectable sizes (A4, Letter, 80mm, 58mm) and includes item image crops. |
+| 2026-12-05 | **Altered** | PIN restricted to strictly 4 digits; landing page changed from Dashboard to `<shopName>-bills` (Past Bills) with header Enable Fingerprint button that hides once enabled. |
 
 ---
 
