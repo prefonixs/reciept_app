@@ -268,18 +268,25 @@ export const NewBillPage: React.FC = () => {
                   top: 0,
                   bottom: 0,
                   left: `${vSplit * 100}%`,
-                  width: 4,
-                  ml: '-2px',
-                  bgcolor: 'primary.main',
+                  width: 28,
+                  ml: '-14px',
+                  bgcolor: 'rgba(25, 118, 210, 0.16)',
+                  borderLeft: '2px solid',
+                  borderRight: '2px solid',
+                  borderColor: 'rgba(25, 118, 210, 0.45)',
                   cursor: 'ew-resize',
                   zIndex: 3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
+                <Box sx={{ width: 2, height: '100%', bgcolor: 'primary.main' }} />
                 <Chip
                   label="QTY"
                   size="small"
                   color="primary"
-                  sx={{ position: 'absolute', top: 4, left: 6, pointerEvents: 'none' }}
+                  sx={{ position: 'absolute', top: 6, pointerEvents: 'none' }}
                 />
               </Box>
 
@@ -295,13 +302,16 @@ export const NewBillPage: React.FC = () => {
                       left: 0,
                       right: 0,
                       top: `${y * 100}%`,
-                      height: 4,
-                      mt: '-2px',
-                      bgcolor: 'error.main',
+                      height: 22,
+                      mt: '-11px',
+                      bgcolor: 'rgba(211, 47, 47, 0.15)',
                       cursor: 'ns-resize',
                       zIndex: 2,
+                      display: 'flex',
+                      alignItems: 'center',
                     }}
                   >
+                    <Box sx={{ width: '100%', height: 2, bgcolor: 'error.main' }} />
                     <IconButton
                       size="small"
                       color="error"
@@ -312,7 +322,6 @@ export const NewBillPage: React.FC = () => {
                       sx={{
                         position: 'absolute',
                         right: 4,
-                        top: -14,
                         bgcolor: 'background.paper',
                         boxShadow: 1,
                       }}
@@ -346,6 +355,7 @@ export const NewBillPage: React.FC = () => {
                         total: parseFloat(item.total) || 0,
                       })),
                     });
+                    sessionStorage.removeItem('cached_bills_list');
                     navigate('/bills');
                   } catch {
                     setError('Failed to save bill. Please try again.');
