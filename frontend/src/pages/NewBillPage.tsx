@@ -32,7 +32,8 @@ import { useNavigate } from 'react-router-dom';
 
 export const NewBillPage: React.FC = () => {
   const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const imageBoxRef = useRef<HTMLDivElement>(null);
 
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -158,10 +159,17 @@ export const NewBillPage: React.FC = () => {
         {error && <Alert severity="error">{error}</Alert>}
 
         <input
-          ref={fileInputRef}
+          ref={cameraInputRef}
           type="file"
           accept="image/*"
           capture="environment"
+          hidden
+          onChange={handleFileChange}
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
           hidden
           onChange={handleFileChange}
         />
@@ -175,14 +183,23 @@ export const NewBillPage: React.FC = () => {
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                 Make sure the list is well-lit and roughly vertical.
               </Typography>
-              <Button
-                variant="contained"
-                size="large"
-                startIcon={<CameraAltIcon />}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                Take / Upload Photo
-              </Button>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<CameraAltIcon />}
+                  onClick={() => cameraInputRef.current?.click()}
+                >
+                  Take Photo
+                </Button>
+                <Button
+                  variant="outlined"
+                  size="large"
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  Upload from Gallery
+                </Button>
+              </Stack>
             </CardContent>
           </Card>
         ) : (
@@ -191,9 +208,15 @@ export const NewBillPage: React.FC = () => {
               <Button
                 variant="outlined"
                 startIcon={<CameraAltIcon />}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => cameraInputRef.current?.click()}
               >
                 Retake
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={() => galleryInputRef.current?.click()}
+              >
+                Gallery
               </Button>
               <Button variant="outlined" startIcon={<RotateLeftIcon />} onClick={() => handleRotate(false)}>
                 90° Left
