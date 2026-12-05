@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { NewBillPage } from './pages/NewBillPage';
 import { PastBillsPage } from './pages/PastBillsPage';
+import { ServerWakeupBanner } from './components/common/ServerWakeupBanner';
 
 const theme = createTheme({
   palette: {
@@ -23,6 +24,7 @@ export function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AuthProvider>
+        <ServerWakeupBanner />
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
