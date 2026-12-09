@@ -164,3 +164,109 @@ export function stackCanvasesVertically(canvases: HTMLCanvasElement[]): HTMLCanv
 
   return combined;
 }
+
+export interface Point {
+  x: number; // normalized 0..1
+  y: number; // normalized 0..1
+}
+
+/**
+ * Solves an 8x8 linear system Ax = b via Gaussian elimination.
+ */
+function solveLinearSystem(A: number[][], b: number[]): number[] {
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    let maxRow = i;
+    for (let k = i + 1; k < n; k++) {
+      if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+    }
+    [A[i], A[maxRow]] = [A[maxRow], A[i]];
+    [b[i], b[maxRow]] = [b[maxRow], b[i]];
+
+    const pivot = A[i][i] || 1e-10;
+    for (let k = i + 1; k < n; k++) {
+      const factor = A[k][i] / pivot;
+      for (let j = i; j < n; j++) A[k][j] -= factor * A[i][j];
+      b[k] -= factor * b[i];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    let sum = b[i];
+    for (let j = i + 1; j < n; j++) sum -= A[i][j] * x[j];
+    x[i] = sum / (A[i][i] || 1e-10);
+  }
+  return x;
+}
+
+/**
+ * Performs a 4-corner perspective warp (flattening) from [TL, TR, BR, BL] normalized corners.
+ */
+export function perspectiveCrop(
+  source: HTMLCanvasElement,
+  corners: [Point, Point, Point, Point]
+): HTMLCanvasElement {
+  const sw = source.width;
+  const sh = source.height;
+  const srcPts = corners.map((c) => ({ x: c.x * sw, y: c.y * sh }));
+
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+
+  const outW = Math.max(50, Math.round(Math.max(dist(srcPts[0], srcPts[1]), dist(srcPts[3], srcPts[2]))));
+  const outH = Math.max(50, Math.round(Math.max(dist(srcPts[0], srcPts[3]), dist(srcPts[1], srcPts[2]))));
+
+  const dstPts = [
+    { x: 0, y: 0 },
+    { x: outW, y: 0 },
+    { x: outW, y: outH },
+    { x: 0, y: outH },
+  ];
+
+  // Compute homography mapping dst -> src
+  const A: number[][] = [];
+  const b: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const dx = dstPts[i].x;
+    const dy = dstPts[i].y;
+    const sx = srcPts[i].x;
+    const sy = srcPts[i].y;
+    A.push([dx, dy, 1, 0, 0, 0, -sx * dx, -sx * dy]);
+    b.push(sx);
+    A.push([0, 0, 0, dx, dy, 1, -sy * dx, -sy * dy]);
+    b.push(sy);
+  }
+  const h = solveLinearSystem(A, b);
+
+  const srcData = source.getContext('2d')!.getImageData(0, 0, sw, sh).data;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const outCtx = outCanvas.getContext('2d')!;
+  const outImg = outCtx.createImageData(outW, outH);
+  const dstData = outImg.data;
+
+  for (let y = 0; y < outH; y++) {
+    for (let x = 0; x < outW; x++) {
+      const w = h[6] * x + h[7] * y + 1;
+      const sx = Math.round((h[0] * x + h[1] * y + h[2]) / w);
+      const sy = Math.round((h[3] * x + h[4] * y + h[5]) / w);
+      const dstIdx = (y * outW + x) * 4;
+      if (sx >= 0 && sx < sw && sy >= 0 && sy < sh) {
+        const srcIdx = (sy * sw + sx) * 4;
+        dstData[dstIdx] = srcData[srcIdx];
+        dstData[dstIdx + 1] = srcData[srcIdx + 1];
+        dstData[dstIdx + 2] = srcData[srcIdx + 2];
+        dstData[dstIdx + 3] = 255;
+      } else {
+        dstData[dstIdx] = 255;
+        dstData[dstIdx + 1] = 255;
+        dstData[dstIdx + 2] = 255;
+        dstData[dstIdx + 3] = 255;
+      }
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  return outCanvas;
+}

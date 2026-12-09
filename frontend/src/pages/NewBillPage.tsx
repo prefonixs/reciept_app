@@ -16,6 +16,7 @@ import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import PhotoLibraryIcon from '@mui/icons-material/PhotoLibrary';
 import RotateLeftIcon from '@mui/icons-material/RotateLeft';
 import RotateRightIcon from '@mui/icons-material/RotateRight';
+import CropIcon from '@mui/icons-material/Crop';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -27,6 +28,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { AppLayout } from '../components/common/AppLayout';
 import { BillingTable, type BillRowItem } from '../components/bill/BillingTable';
+import { PhotoCropDialog } from '../components/bill/PhotoCropDialog';
 import {
   cropRows,
   detectHorizontalRows,
@@ -58,6 +60,7 @@ export const NewBillPage: React.FC = () => {
   const [billRows, setBillRows] = useState<BillRowItem[] | null>(null);
   const [ocrLoading, setOcrLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [croppingPhotoId, setCroppingPhotoId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleFilesAdded = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -286,6 +289,11 @@ export const NewBillPage: React.FC = () => {
                           <RotateRightIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
+                      <Tooltip title="Crop & Flatten (4-Corner)">
+                        <IconButton size="small" color="primary" onClick={() => setCroppingPhotoId(photo.id)}>
+                          <CropIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
                       <Tooltip title="Remove Photo">
                         <IconButton size="small" color="error" onClick={() => handleDeletePhoto(photo.id)}>
                           <DeleteIcon fontSize="small" />
@@ -501,6 +509,23 @@ export const NewBillPage: React.FC = () => {
           </>
         )}
       </Stack>
+
+      <PhotoCropDialog
+        open={!!croppingPhotoId}
+        canvas={photos.find((p) => p.id === croppingPhotoId)?.canvas || null}
+        previewUrl={photos.find((p) => p.id === croppingPhotoId)?.previewUrl || null}
+        onClose={() => setCroppingPhotoId(null)}
+        onApply={(croppedCanvas) => {
+          setPhotos((prev) =>
+            prev.map((p) =>
+              p.id === croppingPhotoId
+                ? { ...p, canvas: croppedCanvas, previewUrl: croppedCanvas.toDataURL('image/jpeg', 0.9) }
+                : p
+            )
+          );
+          setCroppingPhotoId(null);
+        }}
+      />
     </AppLayout>
   );
 };
