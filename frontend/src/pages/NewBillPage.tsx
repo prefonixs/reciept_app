@@ -389,21 +389,22 @@ export const NewBillPage: React.FC = () => {
               <strong>red horizontal bars</strong> to adjust rows.
             </Typography>
 
-            <Box
-              ref={imageBoxRef}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerUp}
-              sx={{
-                position: 'relative',
-                width: '100%',
-                maxWidth: 600,
-                mx: 'auto',
-                userSelect: 'none',
-                border: '1px solid',
-                borderColor: 'divider',
-              }}
-            >
+            <Box sx={{ px: { xs: 3.5, sm: 4 } }}>
+              <Box
+                ref={imageBoxRef}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerLeave={handlePointerUp}
+                sx={{
+                  position: 'relative',
+                  width: '100%',
+                  maxWidth: 600,
+                  mx: 'auto',
+                  userSelect: 'none',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
               <Box
                 component="img"
                 src={stackedPreviewUrl}
@@ -485,6 +486,7 @@ export const NewBillPage: React.FC = () => {
                   </Box>
                 );
               })}
+              </Box>
             </Box>
 
             <Button
