@@ -6,29 +6,41 @@ import {
   Card,
   CardContent,
   Chip,
+  CircularProgress,
   IconButton,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
+import PhotoLibraryIcon from '@mui/icons-material/PhotoLibrary';
 import RotateLeftIcon from '@mui/icons-material/RotateLeft';
 import RotateRightIcon from '@mui/icons-material/RotateRight';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import { useNavigate } from 'react-router-dom';
+import apiClient from '../api/client';
 import { AppLayout } from '../components/common/AppLayout';
+import { BillingTable, type BillRowItem } from '../components/bill/BillingTable';
 import {
   cropRows,
   detectHorizontalRows,
   loadAndCompressImage,
   rotateCanvas,
+  stackCanvasesVertically,
 } from '../utils/imageProcessor';
 import { recognizeQuantities } from '../utils/qtyOcr';
-import { BillingTable, type BillRowItem } from '../components/bill/BillingTable';
-import { CircularProgress } from '@mui/material';
-import apiClient from '../api/client';
-import { useNavigate } from 'react-router-dom';
+
+interface PhotoEntry {
+  id: string;
+  canvas: HTMLCanvasElement;
+  previewUrl: string;
+}
 
 export const NewBillPage: React.FC = () => {
   const navigate = useNavigate();
@@ -36,8 +48,9 @@ export const NewBillPage: React.FC = () => {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const imageBoxRef = useRef<HTMLDivElement>(null);
 
-  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<PhotoEntry[]>([]);
+  const [stackedCanvas, setStackedCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [stackedPreviewUrl, setStackedPreviewUrl] = useState<string | null>(null);
   const [hSplits, setHSplits] = useState<number[]>([0, 1]);
   const [vSplit, setVSplit] = useState<number>(0.75);
   const [draggingHIndex, setDraggingHIndex] = useState<number | null>(null);
@@ -47,40 +60,67 @@ export const NewBillPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const updateCanvas = (newCanvas: HTMLCanvasElement, autoDetect = true) => {
-    setCanvas(newCanvas);
-    setPreviewUrl(newCanvas.toDataURL('image/jpeg', 0.9));
-    setBillRows(null);
-    if (autoDetect) {
-      setHSplits(detectHorizontalRows(newCanvas));
-    }
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFilesAdded = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
     setError(null);
     try {
-      const compressed = await loadAndCompressImage(file, 1600);
-      updateCanvas(compressed, true);
+      const added: PhotoEntry[] = [];
+      for (const file of Array.from(files)) {
+        const compressed = await loadAndCompressImage(file, 1600);
+        added.push({
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          canvas: compressed,
+          previewUrl: compressed.toDataURL('image/jpeg', 0.9),
+        });
+      }
+      setPhotos((prev) => [...prev, ...added]);
     } catch {
-      setError('Could not load image. Please try another photo.');
+      setError('Could not load one or more images. Please try again.');
+    } finally {
+      e.target.value = '';
     }
   };
 
-  const handleRotate = (clockwise: boolean) => {
-    if (!canvas) return;
-    const rotated = rotateCanvas(canvas, clockwise);
-    updateCanvas(rotated, true);
+  const handleRotatePhoto = (id: string, clockwise: boolean) => {
+    setPhotos((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const rotated = rotateCanvas(p.canvas, clockwise);
+        return { ...p, canvas: rotated, previewUrl: rotated.toDataURL('image/jpeg', 0.9) };
+      })
+    );
+  };
+
+  const handleMovePhoto = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= photos.length) return;
+    setPhotos((prev) => {
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const handleDeletePhoto = (id: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const handleProceedToCutLines = () => {
+    if (photos.length === 0) return;
+    const combined = stackCanvasesVertically(photos.map((p) => p.canvas));
+    setStackedCanvas(combined);
+    setStackedPreviewUrl(combined.toDataURL('image/jpeg', 0.9));
+    setHSplits(detectHorizontalRows(combined));
+    setBillRows(null);
   };
 
   const handleAutoDetect = () => {
-    if (!canvas) return;
-    setHSplits(detectHorizontalRows(canvas));
+    if (!stackedCanvas) return;
+    setHSplits(detectHorizontalRows(stackedCanvas));
   };
 
   const handleAddSplit = () => {
-    // Add a split in the middle of the largest gap
     let maxGap = 0;
     let insertVal = 0.5;
     for (let i = 0; i < hSplits.length - 1; i++) {
@@ -121,11 +161,11 @@ export const NewBillPage: React.FC = () => {
   };
 
   const handleCropAndContinue = async () => {
-    if (!canvas) return;
+    if (!stackedCanvas) return;
     setError(null);
     setOcrLoading(true);
     try {
-      const rows = cropRows(canvas, hSplits, vSplit);
+      const rows = cropRows(stackedCanvas, hSplits, vSplit);
       const qtys = await recognizeQuantities(rows.map((r) => r.qtyDataUrl));
       setBillRows(
         rows.map((r, idx) => ({
@@ -138,7 +178,7 @@ export const NewBillPage: React.FC = () => {
       );
     } catch {
       setError('OCR failed on quantities, but you can still enter them manually.');
-      const rows = cropRows(canvas, hSplits, vSplit);
+      const rows = cropRows(stackedCanvas, hSplits, vSplit);
       setBillRows(
         rows.map((r) => ({
           id: r.id,
@@ -164,77 +204,189 @@ export const NewBillPage: React.FC = () => {
           accept="image/*"
           capture="environment"
           hidden
-          onChange={handleFileChange}
+          onChange={handleFilesAdded}
         />
         <input
           ref={galleryInputRef}
           type="file"
           accept="image/*"
+          multiple
           hidden
-          onChange={handleFileChange}
+          onChange={handleFilesAdded}
         />
 
-        {!previewUrl ? (
-          <Card>
-            <CardContent sx={{ textAlign: 'center', py: 6 }}>
-              <Typography variant="h6" gutterBottom>
-                Take or Upload Grocery List Photo
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                Make sure the list is well-lit and roughly vertical.
-              </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'center' }}>
-                <Button
-                  variant="contained"
-                  size="large"
-                  startIcon={<CameraAltIcon />}
-                  onClick={() => cameraInputRef.current?.click()}
-                >
-                  Take Photo
-                </Button>
-                <Button
-                  variant="outlined"
-                  size="large"
-                  onClick={() => galleryInputRef.current?.click()}
-                >
-                  Upload from Gallery
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+        {!stackedPreviewUrl ? (
+          <>
+            <Card>
+              <CardContent sx={{ textAlign: 'center', py: photos.length === 0 ? 5 : 2 }}>
+                <Typography variant="h6" gutterBottom>
+                  {photos.length === 0 ? 'Take or Upload Grocery List Photos' : `Photos (${photos.length})`}
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  Add one or more photos, rotate or reorder them, then stack for cut lines.
+                </Typography>
+                <Stack direction="row" spacing={2} sx={{ justifyContent: 'center' }}>
+                  <Tooltip title="Take Photo">
+                    <IconButton
+                      color="primary"
+                      size="large"
+                      onClick={() => cameraInputRef.current?.click()}
+                      sx={{ border: '1px solid', borderColor: 'primary.main' }}
+                      aria-label="Take Photo"
+                    >
+                      <CameraAltIcon />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Upload from Gallery (Multiple)">
+                    <IconButton
+                      color="primary"
+                      size="large"
+                      onClick={() => galleryInputRef.current?.click()}
+                      sx={{ border: '1px solid', borderColor: 'primary.main' }}
+                      aria-label="Upload from Gallery"
+                    >
+                      <PhotoLibraryIcon />
+                    </IconButton>
+                  </Tooltip>
+                </Stack>
+              </CardContent>
+            </Card>
+
+            {photos.map((photo, idx) => (
+              <Card key={photo.id}>
+                <CardContent sx={{ p: 1.5 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                    <Typography variant="subtitle2">Page #{idx + 1}</Typography>
+                    <Stack direction="row" spacing={0.5}>
+                      <Tooltip title="Move Up">
+                        <span>
+                          <IconButton size="small" disabled={idx === 0} onClick={() => handleMovePhoto(idx, -1)}>
+                            <ArrowUpwardIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Move Down">
+                        <span>
+                          <IconButton
+                            size="small"
+                            disabled={idx === photos.length - 1}
+                            onClick={() => handleMovePhoto(idx, 1)}
+                          >
+                            <ArrowDownwardIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip title="Rotate 90° Left">
+                        <IconButton size="small" onClick={() => handleRotatePhoto(photo.id, false)}>
+                          <RotateLeftIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Rotate 90° Right">
+                        <IconButton size="small" onClick={() => handleRotatePhoto(photo.id, true)}>
+                          <RotateRightIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Remove Photo">
+                        <IconButton size="small" color="error" onClick={() => handleDeletePhoto(photo.id)}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    </Stack>
+                  </Stack>
+                  <Box
+                    component="img"
+                    src={photo.previewUrl}
+                    alt={`Page ${idx + 1}`}
+                    sx={{ width: '100%', maxHeight: 320, objectFit: 'contain', bgcolor: 'grey.100', borderRadius: 1 }}
+                  />
+                </CardContent>
+              </Card>
+            ))}
+
+            {photos.length > 0 && (
+              <Button
+                variant="contained"
+                size="large"
+                endIcon={<ArrowForwardIcon />}
+                onClick={handleProceedToCutLines}
+              >
+                Stack {photos.length} {photos.length === 1 ? 'Photo' : 'Photos'} & Add Cut Lines
+              </Button>
+            )}
+          </>
+        ) : billRows ? (
+          <BillingTable
+            initialRows={billRows}
+            onBack={() => setBillRows(null)}
+            saving={saving}
+            onSave={async (payload) => {
+              setSaving(true);
+              setError(null);
+              try {
+                await apiClient.post('/bills', {
+                  customerName: payload.customerName || null,
+                  description: payload.description || null,
+                  originalImageBase64: stackedPreviewUrl,
+                  grandTotal: payload.grandTotal,
+                  items: payload.items.map((item) => ({
+                    itemImageBase64: item.itemDataUrl,
+                    qty: parseFloat(item.qty) || 1,
+                    price: item.price ? parseFloat(item.price) : null,
+                    total: parseFloat(item.total) || 0,
+                  })),
+                });
+                sessionStorage.removeItem('cached_bills_list');
+                navigate('/bills');
+              } catch {
+                setError('Failed to save bill. Please try again.');
+              } finally {
+                setSaving(false);
+              }
+            }}
+          />
         ) : (
           <>
-            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-              <Button
-                variant="outlined"
-                startIcon={<CameraAltIcon />}
-                onClick={() => cameraInputRef.current?.click()}
-              >
-                Retake
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={() => galleryInputRef.current?.click()}
-              >
-                Gallery
-              </Button>
-              <Button variant="outlined" startIcon={<RotateLeftIcon />} onClick={() => handleRotate(false)}>
-                90° Left
-              </Button>
-              <Button variant="outlined" startIcon={<RotateRightIcon />} onClick={() => handleRotate(true)}>
-                90° Right
-              </Button>
-              <Button variant="outlined" startIcon={<AutoFixHighIcon />} onClick={handleAutoDetect}>
-                Auto-Detect Rows
-              </Button>
-              <Button variant="outlined" startIcon={<AddIcon />} onClick={handleAddSplit}>
-                Add Row Split
-              </Button>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Tooltip title="Back to Photos">
+                <IconButton
+                  onClick={() => {
+                    setStackedCanvas(null);
+                    setStackedPreviewUrl(null);
+                  }}
+                  sx={{ border: '1px solid', borderColor: 'divider' }}
+                  aria-label="Back to Photos"
+                >
+                  <ArrowBackIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Auto-Detect Rows">
+                <IconButton
+                  color="primary"
+                  onClick={handleAutoDetect}
+                  sx={{ border: '1px solid', borderColor: 'divider' }}
+                  aria-label="Auto-Detect Rows"
+                >
+                  <AutoFixHighIcon />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Add Row Split">
+                <IconButton
+                  color="primary"
+                  onClick={handleAddSplit}
+                  sx={{ border: '1px solid', borderColor: 'divider' }}
+                  aria-label="Add Row Split"
+                >
+                  <AddIcon />
+                </IconButton>
+              </Tooltip>
+              <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                {hSplits.length - 1} rows
+              </Typography>
             </Stack>
 
             <Typography variant="body2" color="text.secondary">
-              Drag the <strong>blue vertical line</strong> to separate Item (left) from Qty (right). Drag{' '}
-              <strong>red horizontal lines</strong> to adjust rows ({hSplits.length - 1} rows).
+              Drag the <strong>blue vertical bar</strong> to separate Item (left) from Qty (right). Drag{' '}
+              <strong>red horizontal bars</strong> to adjust rows.
             </Typography>
 
             <Box
@@ -255,8 +407,8 @@ export const NewBillPage: React.FC = () => {
             >
               <Box
                 component="img"
-                src={previewUrl}
-                alt="Grocery list"
+                src={stackedPreviewUrl}
+                alt="Stacked grocery list"
                 sx={{ width: '100%', display: 'block', pointerEvents: 'none' }}
               />
 
@@ -334,47 +486,15 @@ export const NewBillPage: React.FC = () => {
               })}
             </Box>
 
-            {billRows ? (
-              <BillingTable
-                initialRows={billRows}
-                onBack={() => setBillRows(null)}
-                saving={saving}
-                onSave={async (payload) => {
-                  setSaving(true);
-                  setError(null);
-                  try {
-                    await apiClient.post('/bills', {
-                      customerName: payload.customerName || null,
-                      description: payload.description || null,
-                      originalImageBase64: previewUrl,
-                      grandTotal: payload.grandTotal,
-                      items: payload.items.map((item) => ({
-                        itemImageBase64: item.itemDataUrl,
-                        qty: parseFloat(item.qty) || 1,
-                        price: item.price ? parseFloat(item.price) : null,
-                        total: parseFloat(item.total) || 0,
-                      })),
-                    });
-                    sessionStorage.removeItem('cached_bills_list');
-                    navigate('/bills');
-                  } catch {
-                    setError('Failed to save bill. Please try again.');
-                  } finally {
-                    setSaving(false);
-                  }
-                }}
-              />
-            ) : (
-              <Button
-                variant="contained"
-                size="large"
-                endIcon={ocrLoading ? <CircularProgress size={20} color="inherit" /> : <ArrowForwardIcon />}
-                onClick={handleCropAndContinue}
-                disabled={ocrLoading}
-              >
-                {ocrLoading ? 'Reading Quantities (OCR)...' : `Crop ${hSplits.length - 1} Rows & Continue`}
-              </Button>
-            )}
+            <Button
+              variant="contained"
+              size="large"
+              endIcon={ocrLoading ? <CircularProgress size={20} color="inherit" /> : <ArrowForwardIcon />}
+              onClick={handleCropAndContinue}
+              disabled={ocrLoading}
+            >
+              {ocrLoading ? 'Reading Quantities (OCR)...' : `Crop ${hSplits.length - 1} Rows & Continue`}
+            </Button>
           </>
         )}
       </Stack>

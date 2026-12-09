@@ -37,11 +37,11 @@ export const ServerWakeupBanner: React.FC = () => {
           icon={<CircularProgress size={18} color="inherit" />}
           sx={{ alignItems: 'center' }}
         >
-          Waking up server... (can take ~1–2 min on free tier)
+          Loading Info, Please wait...
         </Alert>
       ) : (
-        <Alert severity="warning" onClose={() => setStatus('ready')}>
-          Server is still starting or unreachable.
+        <Alert severity="error" onClose={() => setStatus('ready')}>
+          Something went wrong, Please try again later...
         </Alert>
       )}
     </Snackbar>

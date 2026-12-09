@@ -139,3 +139,28 @@ export function cropRows(
 
   return rows;
 }
+
+/**
+ * Stacks multiple canvases vertically into a single canvas, scaling each to match the widest canvas.
+ */
+export function stackCanvasesVertically(canvases: HTMLCanvasElement[]): HTMLCanvasElement {
+  if (canvases.length === 1) return canvases[0];
+
+  const targetWidth = Math.max(...canvases.map((c) => c.width));
+  const scaledHeights = canvases.map((c) => Math.round((c.height * targetWidth) / c.width));
+  const totalHeight = scaledHeights.reduce((sum, h) => sum + h, 0);
+
+  const combined = document.createElement('canvas');
+  combined.width = targetWidth;
+  combined.height = totalHeight;
+  const ctx = combined.getContext('2d')!;
+
+  let yOffset = 0;
+  canvases.forEach((c, idx) => {
+    const h = scaledHeights[idx];
+    ctx.drawImage(c, 0, yOffset, targetWidth, h);
+    yOffset += h;
+  });
+
+  return combined;
+}
