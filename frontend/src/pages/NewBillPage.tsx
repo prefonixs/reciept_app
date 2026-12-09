@@ -400,7 +400,6 @@ export const NewBillPage: React.FC = () => {
                 maxWidth: 600,
                 mx: 'auto',
                 userSelect: 'none',
-                touchAction: 'none',
                 border: '1px solid',
                 borderColor: 'divider',
               }}
@@ -427,6 +426,7 @@ export const NewBillPage: React.FC = () => {
                   borderRight: '2px solid',
                   borderColor: 'rgba(25, 118, 210, 0.45)',
                   cursor: 'ew-resize',
+                  touchAction: 'none',
                   zIndex: 3,
                   display: 'flex',
                   alignItems: 'center',
@@ -458,6 +458,7 @@ export const NewBillPage: React.FC = () => {
                       mt: '-11px',
                       bgcolor: 'rgba(211, 47, 47, 0.15)',
                       cursor: 'ns-resize',
+                      touchAction: 'none',
                       zIndex: 2,
                       display: 'flex',
                       alignItems: 'center',
