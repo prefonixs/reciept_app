@@ -23,6 +23,9 @@ export interface BillRowItem {
 
 interface BillingTableProps {
   initialRows: BillRowItem[];
+  initialCustomerName?: string;
+  initialDescription?: string;
+  backLabel?: string;
   onBack: () => void;
   onSave: (payload: {
     customerName: string;
@@ -35,13 +38,16 @@ interface BillingTableProps {
 
 export const BillingTable: React.FC<BillingTableProps> = ({
   initialRows,
+  initialCustomerName = '',
+  initialDescription = '',
+  backLabel = 'Back to Crop',
   onBack,
   onSave,
   saving = false,
 }) => {
   const [rows, setRows] = useState<BillRowItem[]>(initialRows);
-  const [customerName, setCustomerName] = useState('');
-  const [description, setDescription] = useState('');
+  const [customerName, setCustomerName] = useState(initialCustomerName);
+  const [description, setDescription] = useState(initialDescription);
   const [warnOpen, setWarnOpen] = useState(false);
 
   const handleQtyChange = (id: string, newQty: string) => {
@@ -180,7 +186,7 @@ export const BillingTable: React.FC<BillingTableProps> = ({
 
       <Stack direction="row" spacing={2}>
         <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={onBack} disabled={saving}>
-          Back to Crop
+          {backLabel}
         </Button>
         <Button
           variant="contained"

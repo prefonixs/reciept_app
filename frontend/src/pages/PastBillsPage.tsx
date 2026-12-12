@@ -20,6 +20,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
+import EditIcon from '@mui/icons-material/Edit';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
@@ -162,6 +163,9 @@ export const PastBillsPage: React.FC = () => {
                   <Stack direction="row" spacing={1}>
                     <IconButton color="primary" onClick={() => setViewBill(bill)} aria-label="View bill">
                       <VisibilityIcon />
+                    </IconButton>
+                    <IconButton color="primary" onClick={() => navigate(`/bills/${bill.id}/edit`)} aria-label="Edit bill">
+                      <EditIcon />
                     </IconButton>
                     <IconButton color="primary" onClick={() => handleDownloadPdf(bill.id)} aria-label="Download PDF">
                       <DownloadIcon />

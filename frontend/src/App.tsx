@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { NewBillPage } from './pages/NewBillPage';
 import { PastBillsPage } from './pages/PastBillsPage';
+import { EditBillPage } from './pages/EditBillPage';
 import { ServerWakeupBanner } from './components/common/ServerWakeupBanner';
 
 const theme = createTheme({
@@ -50,6 +51,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <PastBillsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/bills/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditBillPage />
                 </ProtectedRoute>
               }
             />
